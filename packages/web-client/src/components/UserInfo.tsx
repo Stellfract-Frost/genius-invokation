@@ -31,6 +31,7 @@ export interface UserInfoProps {
   name: string;
   avatarUrl?: string;
   editable?: boolean;
+  allowAvatarEdit?: boolean;
   onSubmit?: () => void;
 }
 
@@ -60,6 +61,7 @@ export function UserInfo(props: UserInfoProps) {
 
   const setAvatarUrl = async (newUrl: string) => {
     await updateInfo({ avatarUrl: newUrl });
+    props.onSubmit?.();
   };
 
   return (
@@ -71,7 +73,11 @@ export function UserInfo(props: UserInfoProps) {
             class="w-36 h-36 object-cover rounded-full"
           />
           <Show
-            when={props.editable && props.type === "guest" && props.avatarUrl}
+            when={
+              props.editable &&
+              (props.type === "guest" || props.allowAvatarEdit) &&
+              props.avatarUrl
+            }
           >
             {(avatarUrl) => (
               <>

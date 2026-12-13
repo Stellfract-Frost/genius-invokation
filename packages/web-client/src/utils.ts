@@ -71,11 +71,11 @@ function isValidAvatar(avatar: string | null | undefined): avatar is string {
 }
 
 export function getPlayerAvatarUrl(player: PlayerInfo): string {
-  if (!player.isGuest && typeof player.id === "number") {
-    return getGithubAvatarUrl(player.id);
-  }
   if (isValidAvatar(player.avatarUrl)) {
     return player.avatarUrl;
+  }
+  if (!player.isGuest && typeof player.id === "number" && player.id > 0) {
+    return getGithubAvatarUrl(player.id);
   }
   return getRandomAvatar(player.name);
 }

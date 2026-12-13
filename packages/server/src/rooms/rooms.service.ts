@@ -775,6 +775,7 @@ export class RoomsService {
       isGuest: false,
       id: userId,
       name: user.name ?? user.login,
+      avatarUrl: user.avatarUrl || undefined,
       deck,
     };
     const room = await this.createRoom(playerInfo, params);
@@ -928,6 +929,7 @@ export class RoomsService {
       isGuest: false,
       id: userId,
       name: user.name ?? user.login,
+      avatarUrl: user.avatarUrl || undefined,
       deck,
     };
     return this.joinRoom(playerInfo, roomId);

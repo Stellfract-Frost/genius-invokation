@@ -43,7 +43,7 @@ function App() {
     setMobile(e.matches);
   };
 
-  const { refresh } = useAuth();
+  const { completeTokenLogin } = useAuth();
   const onReceiveToken = async (e: MessageEvent) => {
     if (
       e.origin !== new URL(GITHUB_AUTH_REDIRECT_URL).origin ||
@@ -52,9 +52,8 @@ function App() {
       return;
     }
     if (e.data && e.data.type === "login" && e.data.token) {
-      localStorage.setItem("accessToken", e.data.token);
       window.githubOAuthPopup?.close();
-      await refresh();
+      await completeTokenLogin(e.data.token);
     }
   };
 

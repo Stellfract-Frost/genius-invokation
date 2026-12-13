@@ -28,6 +28,7 @@ export interface UserInfo {
   name?: string;
   avatarUrl: string;
   chessboardColor?: string | null;
+  authType: "github" | "local";
 }
 
 export class UsersService {
@@ -41,6 +42,17 @@ export class UsersService {
       .limit(1);
     if (!user) {
       return null;
+    }
+    if (!user.ghToken) {
+      const login = user.username ?? String(user.id);
+      return {
+        id: user.id,
+        login,
+        name: user.name || login,
+        avatarUrl: user.avatarUrl ?? "",
+        chessboardColor: user.chessboardColor ?? null,
+        authType: "local",
+      };
     }
     const userResponse = await axios.get(GET_USER_API_URL, {
       headers: {
@@ -60,8 +72,9 @@ export class UsersService {
       id: user.id,
       login: userResponse.data.login,
       name: user.name || userResponse.data.name,
-      avatarUrl: userResponse.data.avatar_url,
+      avatarUrl: user.avatarUrl || userResponse.data.avatar_url,
       chessboardColor: user.chessboardColor ?? null,
+      authType: "github",
     };
   }
 
@@ -73,7 +86,11 @@ export class UsersService {
   }
 
   async updateUserInfo(id: number, dto: UpdateUserInfoDto) {
-    if (dto.name === undefined && dto.chessboardColor === undefined) {
+    if (
+      dto.name === undefined &&
+      dto.chessboardColor === undefined &&
+      dto.avatarUrl === undefined
+    ) {
       const [user] = await dbService.db
         .select({ id: users.id })
         .from(users)

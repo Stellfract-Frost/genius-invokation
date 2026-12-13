@@ -15,7 +15,10 @@ const createdAt = () =>
   timestamp("createdAt", { precision: 3 }).notNull().defaultNow();
 export const users = pgTable("User", {
   id: integer().primaryKey(),
+  username: text().unique(),
+  passwordHash: text(),
   name: text(),
+  avatarUrl: text(),
   chessboardColor: text(),
   ghToken: text(),
   createdAt: createdAt(),

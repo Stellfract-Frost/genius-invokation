@@ -25,6 +25,7 @@ import { getUserId } from "../auth/user.decorator";
 export const UpdateUserInfoDto = type({
   "chessboardColor?": type(/^#[0-9a-fA-F]{6}$/).or("null"),
   "name?": stringLength(1, 64),
+  "avatarUrl?": type(/^\/avatars\/[A-Za-z0-9_.-]+$/).or("null"),
 });
 export type UpdateUserInfoDto = typeof UpdateUserInfoDto.infer;
 
@@ -36,7 +37,7 @@ export const UsersController = new Hono()
     }
     const user = await usersService.findById(userId);
     if (!user) {
-      throw new NotFoundException();
+      return c.json(null);
     }
     return c.json(user);
   })

@@ -20,7 +20,7 @@ import axios from "axios";
 import { useAuth, UserInfo as UserInfoT } from "../auth";
 import { useI18n } from "../i18n";
 import { UserInfo } from "../components/UserInfo";
-import { getErrorMessage, getGithubAvatarUrl } from "../utils";
+import { getErrorMessage, getGithubAvatarUrl, getRandomAvatar } from "../utils";
 
 export default function User() {
   const { t } = useI18n();
@@ -64,10 +64,20 @@ export default function User() {
           {(user) => (
             <UserInfo
               type="user"
-              idText={`ID: ${user().id}`}
-              name={user().name}
-              avatarUrl={getGithubAvatarUrl(user().id)}
+              idText={
+                user().authType === "local" || user().id < 0
+                  ? `@${user().login}`
+                  : `ID: ${user().id}`
+              }
+              name={user().name || user().login}
+              avatarUrl={
+                user().avatarUrl ||
+                (user().id > 0
+                  ? getGithubAvatarUrl(user().id)
+                  : getRandomAvatar(user().name || user().login))
+              }
               editable={user().id === mine()?.id}
+              allowAvatarEdit={user().authType === "local" || user().id < 0}
               onSubmit={refetch}
             />
           )}

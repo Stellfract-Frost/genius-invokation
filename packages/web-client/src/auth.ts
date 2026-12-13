@@ -23,13 +23,16 @@ export interface UserInfo {
   id: number;
   login: string;
   name: string;
+  avatarUrl?: string | null;
   chessboardColor: string | null;
+  authType?: "github" | "local";
 }
 
 const NOT_LOGIN = {
   type: "notLogin",
   name: "",
   id: null,
+  avatarUrl: null,
   chessboardColor: null,
 } as const;
 
@@ -48,6 +51,13 @@ export interface Auth {
   readonly loading: Accessor<boolean>;
   readonly error: Accessor<any>;
   readonly refresh: () => Promise<void>;
+  readonly completeTokenLogin: (token: string) => Promise<void>;
+  readonly loginLocal: (username: string, password: string) => Promise<void>;
+  readonly registerLocal: (
+    username: string,
+    password: string,
+    name?: string,
+  ) => Promise<void>;
   readonly loginGuest: (name: string) => void;
   readonly setGuestId: (id: string) => void;
   readonly avatarUrl: () => string;
@@ -55,28 +65,57 @@ export interface Auth {
   readonly logout: () => Promise<void>;
 }
 
+let sessionRefreshed = false;
+function refreshSessionTokenOnce() {
+  if (sessionRefreshed || !localStorage.getItem("accessToken")) {
+    return;
+  }
+  sessionRefreshed = true;
+  axios
+    .post<{ accessToken: string }>("auth/refresh")
+    .then(({ data }) => {
+      if (data?.accessToken) {
+        localStorage.setItem("accessToken", data.accessToken);
+      }
+    })
+    .catch(() => {
+      // Best-effort sliding renewal; ignore transient network failures.
+    });
+}
+
 const [user, { refetch: refetchUser }] = createResource<UserInfo | NotLogin>(
   () =>
-    axios.get<UserInfo>("users/me").then(({ data }) =>
-      data
-        ? {
-            ...data,
-            type: "user",
-            name: data.name ?? data.login,
-          }
-        : NOT_LOGIN,
-    ),
+    axios.get<UserInfo | null>("users/me").then(({ data }) => {
+      if (data) {
+        refreshSessionTokenOnce();
+        return {
+          ...data,
+          type: "user",
+          name: data.name ?? data.login,
+        };
+      }
+      if (localStorage.getItem("accessToken")) {
+        localStorage.removeItem("accessToken");
+      }
+      return NOT_LOGIN;
+    }),
   {
     initialValue: NOT_LOGIN,
   },
 );
 
-const updateUserInfo = async (newInfo: Partial<UserInfo>) => {
+const updateUserInfo = async (newInfo: UpdateInfoPatch) => {
   await axios.patch("users/me", newInfo);
 };
 
 export const useAuth = (): Auth => {
   const [guestInfo, setGuestInfo] = useGuestInfo();
+  const completeTokenLogin = async (token: string) => {
+    localStorage.setItem("accessToken", token);
+    sessionRefreshed = true;
+    setGuestInfo(null);
+    await refetchUser();
+  };
   return {
     status: () => {
       return (
@@ -90,6 +129,24 @@ export const useAuth = (): Auth => {
     error: () => (guestInfo() === null ? user.error : void 0),
     refresh: async () => {
       await refetchUser();
+    },
+    completeTokenLogin,
+    loginLocal: async (username: string, password: string) => {
+      const { data } = await axios.post<{ accessToken: string }>("auth/login", {
+        username,
+        password,
+      });
+      await completeTokenLogin(data.accessToken);
+    },
+    registerLocal: async (username: string, password: string, name?: string) => {
+      const payload = name?.trim()
+        ? { username, password, name: name.trim() }
+        : { username, password };
+      const { data } = await axios.post<{ accessToken: string }>(
+        "auth/register",
+        payload,
+      );
+      await completeTokenLogin(data.accessToken);
     },
     loginGuest: async (name: string) => {
       setGuestInfo({
@@ -107,7 +164,13 @@ export const useAuth = (): Auth => {
       } else {
         const u = user();
         if (u.id) {
-          return getGithubAvatarUrl(u.id);
+          if (u.avatarUrl) {
+            return u.avatarUrl;
+          }
+          if (u.id > 0) {
+            return getGithubAvatarUrl(u.id);
+          }
+          return getRandomAvatar(u.name || u.login);
         }
       }
       return EMPTY_IMAGE;
@@ -132,6 +195,7 @@ export const useAuth = (): Auth => {
     },
     logout: async () => {
       localStorage.removeItem("accessToken");
+      sessionRefreshed = false;
       await refetchUser();
       setGuestInfo(null);
     },
