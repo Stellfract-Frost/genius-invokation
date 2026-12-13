@@ -29,6 +29,8 @@ export default {
   simulatorVersion: "模拟器版本",
   joinPlayerGroup: "点击加入用户QQ群",
   playerGroupLink: "https://qm.qq.com/q/svHK8eJulW",
+  joinSiteGroup: "点击加入本站QQ群（737572981）",
+  siteGroupLink: "https://qm.qq.com/q/JK6CYzuDO8",
   loadingNow: "加载中，请稍候...",
   loading: "正在加载中...",
   loadingShort: "加载中...",

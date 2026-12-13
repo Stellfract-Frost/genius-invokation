@@ -84,6 +84,16 @@ export function Footer() {
           {t("joinPlayerGroup")}
         </a>
       </div>
+      <div>
+        <a
+          class="text-blue-400"
+          href={t("siteGroupLink")}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t("joinSiteGroup")}
+        </a>
+      </div>
     </footer>
   );
 }

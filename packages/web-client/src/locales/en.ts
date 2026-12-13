@@ -31,6 +31,8 @@ export default {
   simulatorVersion: "Simulator version",
   joinPlayerGroup: "Join the player Discord group",
   playerGroupLink: "https://discord.com/invite/vGjh6XAKqk",
+  joinSiteGroup: "Join this site's QQ group (737572981)",
+  siteGroupLink: "https://qm.qq.com/q/JK6CYzuDO8",
   loadingNow: "Loading now, please wait...",
   loading: "Loading...",
   loadingShort: "Loading...",
